@@ -5,31 +5,49 @@ classDiagram
     namespace TutorPlatform {
         class WebClient {
             <<component>>
+            +renderUI()
+            +sendRequests()
         }
+
         class APIGateway {
             <<component>>
+            +routeRequest()
+            +validateJWT()
         }
 
         class IAuthAPI {
             <<interface>>
+            +register()
+            +login()
+            +oauthCallback()
         }
         class ICatalogAPI {
             <<interface>>
+            +searchTutors()
+            +getTutorProfile()
         }
         class IBookingAPI {
             <<interface>>
+            +createBooking()
+            +cancelBooking()
         }
         class IPaymentAPI {
             <<interface>>
+            +initPayment()
         }
         class IPaymentWebhook {
             <<interface>>
+            +handleCallback()
         }
         class INotificationSender {
             <<interface>>
+            +sendBookingConfirmation()
         }
         class IDataRepository {
             <<interface>>
+            +findById()
+            +saveEntity()
+            +updateStatus()
         }
 
         class AuthService {
@@ -47,15 +65,21 @@ classDiagram
         class NotificationService {
             <<component>>
         }
+
         class DataAccessLayer {
             <<component>>
         }
+
         class PostgreSQL {
             <<database>>
+            Student
+            Tutor
+            Subject
+            Lesson
         }
     }
 
-    namespace ExternalIntegrations {
+    namespace ExternalSystems {
         class OAuthProvider {
             <<external system>>
         }
@@ -67,34 +91,39 @@ classDiagram
         }
     }
 
-    %% Provided interfaces (реалізація)
-    AuthService ..|> IAuthAPI
-    CatalogService ..|> ICatalogAPI
-    BookingService ..|> IBookingAPI
-    PaymentService ..|> IPaymentAPI
-    PaymentService ..|> IPaymentWebhook
-    NotificationService ..|> INotificationSender
-    DataAccessLayer ..|> IDataRepository
+    %% Клієнтський рівень
+    WebClient ..> APIGateway : HTTPS / REST
 
-    %% Required interfaces (залежності)
-    WebClient ..> APIGateway : HTTPS
-    APIGateway ..> IAuthAPI
-    APIGateway ..> ICatalogAPI
-    APIGateway ..> IBookingAPI
+    %% Маршрутизація (Required)
+    APIGateway ..> IAuthAPI : uses
+    APIGateway ..> ICatalogAPI : uses
+    APIGateway ..> IBookingAPI : uses
 
-    BookingService ..> IPaymentAPI
-    BookingService ..> INotificationSender
+    %% Реалізація інтерфейсів сервісами (Provided)
+    AuthService ..|> IAuthAPI : provides
+    CatalogService ..|> ICatalogAPI : provides
+    BookingService ..|> IBookingAPI : provides
+    PaymentService ..|> IPaymentAPI : provides
+    PaymentService ..|> IPaymentWebhook : provides
+    NotificationService ..|> INotificationSender : provides
+    DataAccessLayer ..|> IDataRepository : provides
 
-    AuthService ..> IDataRepository
-    CatalogService ..> IDataRepository
-    BookingService ..> IDataRepository
-    PaymentService ..> IDataRepository
+    %% Міжсервісні залежності (Required)
+    BookingService ..> IPaymentAPI : uses
+    BookingService ..> INotificationSender : uses
 
-    DataAccessLayer --> PostgreSQL : SQL
+    %% Доступ до даних (Required)
+    AuthService ..> IDataRepository : uses
+    CatalogService ..> IDataRepository : uses
+    BookingService ..> IDataRepository : uses
+    PaymentService ..> IDataRepository : uses
+
+    %% База даних
+    DataAccessLayer --> PostgreSQL : TCP / SQL
 
     %% Зовнішні інтеграції
     AuthService ..> OAuthProvider : OAuth 2.0
-    PaymentService ..> PaymentGateway : REST API
-    PaymentGateway ..> IPaymentWebhook : Webhook
+    PaymentService ..> PaymentGateway : HTTPS / API
+    PaymentGateway ..> IPaymentWebhook : Webhook (POST)
     NotificationService ..> NotificationProvider : SMTP / Push
 ```
